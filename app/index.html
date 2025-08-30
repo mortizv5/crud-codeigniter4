@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lista de Alumnos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+      .icon-assigned { color: #2e7d32; } /* verde cuando tiene cursos */
+      .icon-unassigned { color: #9e9e9e; } /* gris cuando no */
+    </style>
+</head>
+<body>
+<?php echo view('partials/navbar'); ?>
+<div class="container">
+    <h4>Alumnos</h4>
+    <a class="btn waves-effect" href="<?= site_url('alumnos/create') ?>"><i class="material-icons left">person_add</i>Nuevo Alumno</a>
+    <table class="striped highlight responsive-table">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Apellido</th>
+            <th>Dirección</th>
+            <th>Móvil</th>
+            <th>Email</th>
+            <th>Asignar</th>
+            <th>Ver cursos</th>
+            <th>Inactivo</th>
+            <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($alumnos as $alumno): 
+            $aid = $alumno['alumno'];
+            $tiene = ($contadores[$aid] ?? 0) > 0;
+            $iconClass = $tiene ? 'icon-assigned' : 'icon-unassigned';
+        ?>
+        <tr>
+            <td><?= $aid ?></td>
+            <td><?= esc($alumno['nombre']) ?></td>
+            <td><?= esc($alumno['apellido']) ?></td>
+            <td><?= esc($alumno['direccion']) ?></td>
+            <td><?= esc($alumno['movil']) ?></td>
+            <td><?= esc($alumno['email']) ?></td>
+
+            <!-- Ícono de asignar (cambia color si ya tiene cursos) -->
+            <td>
+                <a class="modal-trigger" href="#modal-asignar-<?= $aid ?>" title="Asignar cursos">
+                    <i class="material-icons <?= $iconClass ?>">assignment</i>
+                </a>
+            </td>
+
+            <!-- Ícono de ver asignados -->
+            <td>
+                <?php if (($contadores[$aid] ?? 0) > 0): ?>
+                  <a class="modal-trigger" href="#modal-ver-<?= $aid ?>" title="Ver cursos asignados">
+                    <i class="material-icons">visibility</i>
+                  </a>
+                <?php else: ?>
+                  <i class="material-icons" style="color:#ddd;" title="Sin cursos">visibility_off</i>
+                <?php endif; ?>
+            </td>
+
+            <td><?= $alumno['inactivo'] ? 'Sí' : 'No' ?></td>
+            <td>
+                <a class="btn-small blue" href="<?= site_url('alumnos/edit/' . $aid) ?>"><i class="material-icons left">edit</i>Editar</a>
+                <a class="btn-small red" href="<?= site_url('alumnos/delete/' . $aid) ?>" onclick="return confirm('¿Seguro que quieres eliminar?')"><i class="material-icons left">delete</i>Eliminar</a>
+            </td>
+        </tr>
+
+        <!-- Modal Asignar Cursos -->
+        <div id="modal-asignar-<?= $aid ?>" class="modal">
+          <div class="modal-content">
+            <h5>Asignar cursos a <?= esc($alumno['nombre']) ?> <?= esc($alumno['apellido']) ?></h5>
+            <form method="post" action="<?= site_url('alumnos/asignar') ?>">
+              <input type="hidden" name="alumno_id" value="<?= $aid ?>">
+              <?php $asig = $asignaciones[$aid] ?? []; ?>
+              <div class="row">
+                <?php foreach ($cursos as $c): ?>
+                  <div class="col s12 m6">
+                    <label>
+                      <input type="checkbox" name="cursos[]" value="<?= $c['curso'] ?>" <?= in_array($c['curso'], $asig) ? 'checked' : '' ?>>
+                      <span><?= esc($c['nombre']) ?> <?php if($c['profesor']): ?> (<?= esc($c['profesor']) ?>)<?php endif; ?></span>
+                    </label>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="modal-footer" style="margin-top:16px;">
+                <button class="modal-close btn waves-effect">Cancelar</button>
+                <button class="btn teal waves-effect" type="submit">Guardar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Modal Ver Cursos Asignados -->
+        <div id="modal-ver-<?= $aid ?>" class="modal">
+          <div class="modal-content">
+            <h5>Cursos asignados</h5>
+            <?php if (!empty($asig)): ?>
+              <ul class="collection">
+                <?php foreach ($cursos as $c): if (in_array($c['curso'], $asig)): ?>
+                  <li class="collection-item"><?= esc($c['nombre']) ?> <?php if($c['profesor']): ?> - <em><?= esc($c['profesor']) ?></em><?php endif; ?></li>
+                <?php endif; endforeach; ?>
+              </ul>
+            <?php else: ?>
+              <p>Este alumno no tiene cursos asignados.</p>
+            <?php endif; ?>
+          </div>
+          <div class="modal-footer">
+            <button class="modal-close btn waves-effect">Cerrar</button>
+          </div>
+        </div>
+
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var elems = document.querySelectorAll('.modal');
+    M.Modal.init(elems);
+  });
+</script>
+</body>
+</html>
